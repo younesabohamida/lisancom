@@ -28,6 +28,7 @@ class ConvState {
     this.level = 0,
     this.entries = const [],
     this.errorKey,
+    this.errorDetail,
     this.infoKey,
   });
 
@@ -37,6 +38,7 @@ class ConvState {
   final double level;
   final List<ConvEntry> entries; // in memory only, never persisted
   final String? errorKey;
+  final String? errorDetail;
   final String? infoKey;
 
   bool get busy =>
@@ -49,6 +51,7 @@ class ConvState {
     double? level,
     List<ConvEntry>? entries,
     String? errorKey,
+    String? errorDetail,
     String? infoKey,
     bool clearMessages = false,
   }) =>
@@ -59,6 +62,7 @@ class ConvState {
         level: level ?? this.level,
         entries: entries ?? this.entries,
         errorKey: clearMessages ? errorKey : (errorKey ?? this.errorKey),
+        errorDetail: clearMessages ? errorDetail : (errorDetail ?? this.errorDetail),
         infoKey: clearMessages ? infoKey : (infoKey ?? this.infoKey),
       );
 }
@@ -90,6 +94,7 @@ class ConversationController extends Notifier<ConvState> {
       level: 0,
       clearMessages: true,
       errorKey: e is AppFailure ? e.key : 'err_generic',
+      errorDetail: '${e is AppFailure ? (e.detail ?? '') : e}',
     );
   }
 

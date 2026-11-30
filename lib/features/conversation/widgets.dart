@@ -88,8 +88,10 @@ class LangText extends StatelessWidget {
 }
 
 class MessageBar extends StatelessWidget {
-  const MessageBar({super.key, required this.textKey, this.isError = true, this.onClose});
+  const MessageBar(
+      {super.key, required this.textKey, this.detail, this.isError = true, this.onClose});
   final String textKey;
+  final String? detail;
   final bool isError;
   final VoidCallback? onClose;
 
@@ -105,8 +107,16 @@ class MessageBar extends StatelessWidget {
               color: isError ? cs.onErrorContainer : null),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(context.tr(textKey),
-                style: TextStyle(color: isError ? cs.onErrorContainer : null)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(context.tr(textKey),
+                  style: TextStyle(color: isError ? cs.onErrorContainer : null)),
+              if (detail != null && detail!.isNotEmpty)
+                SelectableText(detail!,
+                    textDirection: TextDirection.ltr,
+                    maxLines: 6,
+                    style: TextStyle(
+                        fontSize: 12, color: isError ? cs.onErrorContainer : null)),
+            ]),
           ),
           if (textKey == 'err_model_missing')
             TextButton(

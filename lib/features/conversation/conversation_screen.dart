@@ -59,7 +59,8 @@ class ConversationScreen extends ConsumerWidget {
               st.phase == ConvPhase.translating)
             _LiveStrip(st),
           if (st.errorKey != null)
-            MessageBar(textKey: st.errorKey!, onClose: ctrl.dismissMessage)
+            MessageBar(
+                textKey: st.errorKey!, detail: st.errorDetail, onClose: ctrl.dismissMessage)
           else if (st.infoKey != null)
             MessageBar(textKey: st.infoKey!, isError: false, onClose: ctrl.dismissMessage),
           Padding(
