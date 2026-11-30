@@ -121,7 +121,7 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
-        if (s.sttEngine == SttEngine.cloud)
+        if (s.sttEngine == SttEngine.cloud || s.cloudTranslate)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Column(children: [
@@ -147,6 +147,35 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ]),
           ),
+        SwitchListTile(
+          secondary: const Icon(Icons.cloud_sync_outlined),
+          title: Text(context.tr('settings_cloud_translate')),
+          subtitle: Text(context.tr('settings_cloud_translate_sub')),
+          value: s.cloudTranslate,
+          onChanged: (v) async {
+            if (v && !s.cloudTranslate) {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: Text(ctx.tr('cloud_consent_title')),
+                  content: Text(ctx.tr('cloud_tr_consent_body')),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: Text(ctx.tr('cancel'))),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: Text(ctx.tr('accept'))),
+                  ],
+                ),
+              );
+              if (ok != true) return;
+              up(s.copyWith(cloudTranslate: true, offlineOnly: false));
+            } else {
+              up(s.copyWith(cloudTranslate: v));
+            }
+          },
+        ),
         SwitchListTile(
           secondary: const Icon(Icons.edit_note),
           title: Text(context.tr('settings_review')),

@@ -96,6 +96,9 @@ const Map<String, Map<String, String>> l10nStrings = {
     'settings_review': 'مراجعة النص قبل الترجمة',
     'settings_review_sub': 'يمكنك تصحيح ما فهمه التطبيق قبل أن يترجمه',
     'review_title': 'هذا ما فهمه التطبيق — صححه إن لزم',
+    'settings_cloud_translate': 'ترجمة سحابية (أدق)',
+    'settings_cloud_translate_sub': 'يترجم بنموذج ذكاء اصطناعي؛ وإن انقطع الإنترنت يعود للترجمة على الجهاز',
+    'cloud_tr_consent_body': 'عند تفعيل هذا الخيار يُرسل النص المراد ترجمته (دون الصوت) إلى خدمتك على Cloudflare ليترجمه نموذج ذكاء اصطناعي. لا يحفظ التطبيق النص. لا تستخدمه في المواقف الحساسة إن لم ترغب بذلك. هل توافق؟',
   },
   'de': {
     'app_name': 'Lisancom',
@@ -194,5 +197,8 @@ const Map<String, Map<String, String>> l10nStrings = {
     'settings_review': 'Text vor dem Übersetzen prüfen',
     'settings_review_sub': 'Erkannten Text korrigieren, bevor er übersetzt wird',
     'review_title': 'Das wurde erkannt – bei Bedarf korrigieren',
+    'settings_cloud_translate': 'Cloud-Übersetzung (genauer)',
+    'settings_cloud_translate_sub': 'Übersetzt mit einem KI-Modell; ohne Internet wird auf dem Gerät übersetzt',
+    'cloud_tr_consent_body': 'Bei Aktivierung wird der zu übersetzende Text (ohne Audio) an Ihren Cloudflare-Dienst gesendet und von einem KI-Modell übersetzt. Die App speichert den Text nicht. Bitte nicht in sensiblen Situationen verwenden, wenn Sie das nicht möchten. Einverstanden?',
   },
 };

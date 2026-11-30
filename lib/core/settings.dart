@@ -17,6 +17,7 @@ class AppSettings {
     this.cloudUrl = '',
     this.cloudToken = '',
     this.reviewBeforeTranslate = true,
+    this.cloudTranslate = false,
   });
 
   final String? uiLocale; // null = follow device
@@ -31,6 +32,8 @@ class AppSettings {
   final String cloudUrl; // your Cloudflare Worker address
   final String cloudToken; // shared access token (not a provider API key)
   final bool reviewBeforeTranslate;
+  /// Translate with the cloud LLM (more accurate); falls back to on-device.
+  final bool cloudTranslate;
 
   AppSettings copyWith({
     Object? uiLocale = _keep,
@@ -44,6 +47,7 @@ class AppSettings {
     String? cloudUrl,
     String? cloudToken,
     bool? reviewBeforeTranslate,
+    bool? cloudTranslate,
   }) =>
       AppSettings(
         uiLocale: identical(uiLocale, _keep) ? this.uiLocale : uiLocale as String?,
@@ -57,6 +61,7 @@ class AppSettings {
         cloudUrl: cloudUrl ?? this.cloudUrl,
         cloudToken: cloudToken ?? this.cloudToken,
         reviewBeforeTranslate: reviewBeforeTranslate ?? this.reviewBeforeTranslate,
+        cloudTranslate: cloudTranslate ?? this.cloudTranslate,
       );
 }
 
@@ -86,6 +91,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
       cloudUrl: p.getString('cloudUrl') ?? '',
       cloudToken: p.getString('cloudToken') ?? '',
       reviewBeforeTranslate: p.getBool('reviewBeforeTranslate') ?? true,
+      cloudTranslate: p.getBool('cloudTranslate') ?? false,
     );
   }
 
@@ -106,6 +112,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
       ..setBool('offlineOnly', s.offlineOnly)
       ..setString('cloudUrl', s.cloudUrl)
       ..setString('cloudToken', s.cloudToken)
-      ..setBool('reviewBeforeTranslate', s.reviewBeforeTranslate);
+      ..setBool('reviewBeforeTranslate', s.reviewBeforeTranslate)
+      ..setBool('cloudTranslate', s.cloudTranslate);
   }
 }

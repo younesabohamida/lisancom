@@ -5,8 +5,11 @@
 // Modes:
 //  * Default: Workers AI "AI" -> @cf/openai/whisper-large-v3-turbo (covered by the free daily allowance).
 //  * Variable STT_MODEL=gpt-4o-transcribe -> more accurate, billed to Cloudflare credits.
+//  * POST /translate {text,from,to} -> LLM translation (default @cf/google/gemma-4-26b-a4b-it, variable TRANSLATE_MODEL to change).
 //  * Optional: if the secret OPENAI_API_KEY exists, call OpenAI directly instead.
 
+const MAX_TEXT = 2000; // characters per translation request
+const DEFAULT_TRANSLATE_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const MAX_BYTES = 2_000_000; // ~60 s of 16 kHz mono PCM16; the app sends <= 30 s
 
 const PROMPTS = {
@@ -71,15 +74,65 @@ async function viaWorkersAI(env, bytes, lang) {
   return r?.result?.text ?? r?.text ?? (typeof r === 'string' ? r : '');
 }
 
+const LANG_NAME = { ar: 'Arabic', de: 'German' };
+
+function extractText(r) {
+  const c = r?.choices?.[0]?.message?.content ?? r?.response ?? r?.result?.response ?? '';
+  return String(c || '')
+    .replace(/<think>[\s\S]*?<\/think>/g, '')
+    .trim();
+}
+
+async function translateText(env, text, from, to) {
+  if (!env.AI) throw new Error('Workers AI binding "AI" is missing');
+  const system =
+    `You are a professional ${LANG_NAME[from]}-to-${LANG_NAME[to]} interpreter for everyday life, ` +
+    'doctor visits and government offices. Translate the user message faithfully and naturally. ' +
+    'Keep every number, date, name and negation exactly. Do not add, explain or omit anything. ' +
+    'The speech was transcribed automatically and may contain small recognition errors: ' +
+    'translate the most likely intended meaning. Output ONLY the translation.';
+  const r = await env.AI.run(env.TRANSLATE_MODEL || DEFAULT_TRANSLATE_MODEL, {
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: text },
+    ],
+    temperature: 0,
+    max_tokens: 1000,
+  });
+  const out = extractText(r);
+  if (!out) throw new Error('empty translation');
+  return out;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/health') return json({ ok: true });
-    if (url.pathname !== '/stt' || request.method !== 'POST') return json({ error: 'not_found' }, 404);
+    const isStt = url.pathname === '/stt';
+    const isTr = url.pathname === '/translate';
+    if ((!isStt && !isTr) || request.method !== 'POST') return json({ error: 'not_found' }, 404);
 
     const auth = request.headers.get('authorization') || '';
     if (!env.APP_TOKEN || !safeEqual(auth, `Bearer ${env.APP_TOKEN}`)) {
       return json({ error: 'unauthorized' }, 401);
+    }
+
+    if (isTr) {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: 'bad_json' }, 400);
+      }
+      const { text, from, to } = body || {};
+      if (!(from in LANG_NAME) || !(to in LANG_NAME) || from === to) return json({ error: 'bad_lang' }, 400);
+      if (typeof text !== 'string' || !text.trim()) return json({ error: 'empty' }, 400);
+      if (text.length > MAX_TEXT) return json({ error: 'too_large' }, 413);
+      try {
+        return json({ text: await translateText(env, text.trim(), from, to) });
+      } catch (e) {
+        return json({ error: 'upstream', detail: String(e?.message || e).slice(0, 300) }, 502);
+      }
     }
 
     const lang = url.searchParams.get('lang');

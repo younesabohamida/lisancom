@@ -45,4 +45,18 @@ globalThis.fetch = async (u, o) => {
 r = await worker.fetch(req('/stt?lang=de'), { APP_TOKEN: 't0ken', OPENAI_API_KEY: 'sk-test' });
 assert.deepEqual(await r.json(), { text: 'Guten Tag' });
 globalThis.fetch = realFetch;
+// translation endpoint
+const trReq = (body, token = 't0ken') => new Request('https://x.dev/translate', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+const trEnv = { APP_TOKEN: 't0ken', AI: { run: async (m, i) => { seen = { m, i }; return { choices: [{ message: { content: ' Guten Tag, wie geht es Ihnen? ' } }] }; } } };
+r = await worker.fetch(trReq({ text: 'مرحبا كيف حالك', from: 'ar', to: 'de' }), trEnv);
+assert.equal(r.status, 200);
+assert.deepEqual(await r.json(), { text: 'Guten Tag, wie geht es Ihnen?' });
+assert.equal(seen.m, '@cf/google/gemma-4-26b-a4b-it');
+assert.equal(seen.i.messages[1].content, 'مرحبا كيف حالك');
+assert.equal((await worker.fetch(trReq({ text: 'x', from: 'ar', to: 'ar' }), trEnv)).status, 400);
+assert.equal((await worker.fetch(trReq({ text: '', from: 'ar', to: 'de' }), trEnv)).status, 400);
+assert.equal((await worker.fetch(trReq({ text: 'x'.repeat(2001), from: 'ar', to: 'de' }), trEnv)).status, 413);
+assert.equal((await worker.fetch(trReq({ text: 'x', from: 'ar', to: 'de' }, 'bad'), trEnv)).status, 401);
+const emptyEnv = { APP_TOKEN: 't0ken', AI: { run: async () => ({ choices: [{ message: { content: '<think>x</think>' } }] }) } };
+assert.equal((await worker.fetch(trReq({ text: 'x', from: 'ar', to: 'de' }), emptyEnv)).status, 502);
 console.log('worker tests passed');

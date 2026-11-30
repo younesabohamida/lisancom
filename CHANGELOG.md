@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.0
+- Cloud translation: Worker endpoint `POST /translate` (Workers AI LLM, default gemma-4-26b-a4b-it, override with variable TRANSLATE_MODEL); app setting "Cloud translation" with consent; automatic fallback to on-device ML Kit when the network/server fails.
+
 ## 0.3.1
 - Worker: default model is now Workers AI whisper-large-v3-turbo (free daily allowance); `STT_MODEL=gpt-4o-transcribe` switches to the paid, more accurate model.
 ## 0.2.0 — 2026-11-27
