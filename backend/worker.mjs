@@ -3,7 +3,8 @@
 // No provider key is stored in the app. Secrets live only in Cloudflare.
 //
 // Modes:
-//  * Default: Workers AI binding "AI" -> model openai/gpt-4o-transcribe (billed to Cloudflare credits).
+//  * Default: Workers AI "AI" -> @cf/openai/whisper-large-v3-turbo (covered by the free daily allowance).
+//  * Variable STT_MODEL=gpt-4o-transcribe -> more accurate, billed to Cloudflare credits.
 //  * Optional: if the secret OPENAI_API_KEY exists, call OpenAI directly instead.
 
 const MAX_BYTES = 2_000_000; // ~60 s of 16 kHz mono PCM16; the app sends <= 30 s
@@ -53,11 +54,20 @@ async function viaOpenAI(env, bytes, lang) {
 
 async function viaWorkersAI(env, bytes, lang) {
   if (!env.AI) throw new Error('Workers AI binding "AI" is missing');
-  const r = await env.AI.run('openai/gpt-4o-transcribe', {
-    file: `data:audio/wav;base64,${toBase64(bytes)}`,
-    language: lang,
-    prompt: PROMPTS[lang],
-  });
+  let r;
+  if (env.STT_MODEL === 'gpt-4o-transcribe') {
+    r = await env.AI.run('openai/gpt-4o-transcribe', {
+      file: `data:audio/wav;base64,${toBase64(bytes)}`,
+      language: lang,
+      prompt: PROMPTS[lang],
+    });
+  } else {
+    r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', {
+      audio: toBase64(bytes),
+      language: lang,
+      initial_prompt: PROMPTS[lang],
+    });
+  }
   return r?.result?.text ?? r?.text ?? (typeof r === 'string' ? r : '');
 }
 

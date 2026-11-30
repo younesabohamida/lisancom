@@ -1,4 +1,7 @@
 # Changelog
+
+## 0.3.1
+- Worker: default model is now Workers AI whisper-large-v3-turbo (free daily allowance); `STT_MODEL=gpt-4o-transcribe` switches to the paid, more accurate model.
 ## 0.2.0 — 2026-11-27
 - Offline-first rewrite: on-device Whisper STT (sherpa-onnx), ML Kit translation, system TTS.
 - Language-pack manager (resumable downloads, cancel, delete, SHA-256 verify).

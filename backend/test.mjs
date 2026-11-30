@@ -11,8 +11,12 @@ const env = { APP_TOKEN: 't0ken', AI: { run: async (m, i) => { seen = { m, i }; 
 let r = await worker.fetch(req('/stt?lang=ar'), env);
 assert.equal(r.status, 200);
 assert.deepEqual(await r.json(), { text: 'السلام عليكم' });
-assert.equal(seen.m, 'openai/gpt-4o-transcribe');
+assert.equal(seen.m, '@cf/openai/whisper-large-v3-turbo');
 assert.equal(seen.i.language, 'ar');
+assert.ok(typeof seen.i.audio === 'string' && !seen.i.audio.startsWith('data:'));
+
+r = await worker.fetch(req('/stt?lang=ar'), { ...env, STT_MODEL: 'gpt-4o-transcribe' });
+assert.equal(seen.m, 'openai/gpt-4o-transcribe');
 assert.ok(seen.i.file.startsWith('data:audio/wav;base64,'));
 
 assert.equal((await worker.fetch(req('/stt?lang=ar', { token: 'bad' }), env)).status, 401);
