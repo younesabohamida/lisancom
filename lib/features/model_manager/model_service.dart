@@ -206,14 +206,31 @@ class ModelService extends Notifier<Map<String, PackState>> {
     for (final f in w.files) {
       final dest = File('${dir.path}/${w.fileName(f.role)}');
       if (!await dest.exists()) {
-        await _downloader.download(Uri.parse(f.url), dest,
-            expectedSha256: f.sha256, cancel: token, onProgress: (r, _) {
-          final p = ((doneBytes + r) / approxTotal).clamp(0.0, 0.99);
-          // Throttle UI updates to ~200 steps.
-          if (p - (state[id]!.progress ?? 0) >= 0.005) {
-            _set(state[id]!.copyWith(progress: p));
+        // Large files over mobile networks often drop; retry and resume
+        // automatically (HTTP Range) before reporting a failure.
+        for (var attempt = 1;; attempt++) {
+          try {
+            await _downloader.download(Uri.parse(f.url), dest,
+                expectedSha256: f.sha256, cancel: token, onProgress: (r, _) {
+              final p = ((doneBytes + r) / approxTotal).clamp(0.0, 0.99);
+              // Throttle UI updates to ~200 steps.
+              if (p - (state[id]!.progress ?? 0) >= 0.005) {
+                _set(state[id]!.copyWith(progress: p));
+              }
+            });
+            break;
+          } on DownloadCancelled {
+            rethrow;
+          } on AppFailure catch (e) {
+            if (e.key == 'err_storage_full' || e.key == 'verify_bad' || attempt >= 8) {
+              rethrow;
+            }
+            await Future<void>.delayed(Duration(seconds: 2 * attempt));
+          } catch (_) {
+            if (attempt >= 8) rethrow;
+            await Future<void>.delayed(Duration(seconds: 2 * attempt));
           }
-        });
+        }
       }
       final size = await dest.length();
       doneBytes += size;
