@@ -157,6 +157,13 @@ class _PackTile extends ConsumerWidget {
                     onPressed: confirmDownload,
                     child: Text(context.tr(state.hasPartial ? 'resume' : 'download'))),
       ),
+      if (state.errorDetail != null && state.errorDetail!.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SelectableText(state.errorDetail!,
+              textDirection: TextDirection.ltr,
+              style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        ),
       if (state.downloading)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),

@@ -24,6 +24,7 @@ class PackState {
     this.progress,
     this.hasPartial = false,
     this.errorKey,
+    this.errorDetail,
     this.approxMB,
   });
 
@@ -34,6 +35,7 @@ class PackState {
   final double? progress; // null while downloading = indeterminate
   final bool hasPartial;
   final String? errorKey;
+  final String? errorDetail;
   final int? approxMB;
 
   PackState copyWith({
@@ -43,6 +45,7 @@ class PackState {
     bool clearProgress = false,
     bool? hasPartial,
     String? errorKey,
+    String? errorDetail,
     bool clearError = false,
   }) =>
       PackState(
@@ -53,6 +56,7 @@ class PackState {
         progress: clearProgress ? null : (progress ?? this.progress),
         hasPartial: hasPartial ?? this.hasPartial,
         errorKey: clearError ? null : (errorKey ?? this.errorKey),
+        errorDetail: clearError ? null : (errorDetail ?? this.errorDetail),
         approxMB: approxMB,
       );
 }
@@ -163,7 +167,7 @@ class ModelService extends Notifier<Map<String, PackState>> {
     try {
       if (cur.kind == PackKind.translation) {
         final ok = await _mlkit.downloadModel(id.substring(6), isWifiRequired: false);
-        if (!ok) throw const AppFailure('err_download');
+        if (!ok) throw const AppFailure('err_download', 'ML Kit downloadModel returned false');
       } else {
         await _downloadWhisper(id);
       }
@@ -173,10 +177,18 @@ class ModelService extends Notifier<Map<String, PackState>> {
       _set(state[id]!.copyWith(downloading: false, hasPartial: true, clearProgress: true));
     } on AppFailure catch (e) {
       _set(state[id]!.copyWith(
-          downloading: false, hasPartial: true, errorKey: e.key, clearProgress: true));
-    } catch (_) {
+          downloading: false,
+          hasPartial: true,
+          errorKey: e.key,
+          errorDetail: '${e.detail ?? ''}',
+          clearProgress: true));
+    } catch (e) {
       _set(state[id]!.copyWith(
-          downloading: false, hasPartial: true, errorKey: 'err_download', clearProgress: true));
+          downloading: false,
+          hasPartial: true,
+          errorKey: 'err_download',
+          errorDetail: e.toString(),
+          clearProgress: true));
     } finally {
       _cancels.remove(id);
     }
