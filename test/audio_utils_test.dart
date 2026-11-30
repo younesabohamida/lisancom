@@ -23,4 +23,18 @@ void main() {
     expect(concat([a, Float32List.fromList([1])]).length, 3);
     expect(rms(Float32List(0)), 0);
   });
+
+  test('pcm16ToWav builds a valid 44-byte header', () {
+    final pcm = Uint8List.fromList(List.filled(100, 7));
+    final w = pcm16ToWav(pcm, sampleRate: 16000);
+    expect(w.length, 144);
+    expect(String.fromCharCodes(w.sublist(0, 4)), 'RIFF');
+    expect(String.fromCharCodes(w.sublist(8, 12)), 'WAVE');
+    expect(String.fromCharCodes(w.sublist(36, 40)), 'data');
+    final d = ByteData.sublistView(w);
+    expect(d.getUint32(4, Endian.little), 136);
+    expect(d.getUint32(24, Endian.little), 16000);
+    expect(d.getUint32(40, Endian.little), 100);
+    expect(w[44], 7);
+  });
 }

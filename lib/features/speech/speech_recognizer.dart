@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/languages.dart';
 import '../../core/settings.dart';
 import '../model_manager/model_service.dart';
+import 'cloud_stt.dart';
 import 'native_stt.dart';
 import 'whisper_stt.dart';
 import 'whisper_worker.dart';
@@ -35,14 +36,16 @@ final whisperWorkerProvider = Provider<WhisperWorker>((ref) {
 });
 
 final speechRecognizerProvider = Provider<SpeechRecognizer>((ref) {
-  final cfg = ref.watch(settingsProvider
-      .select((s) => (s.sttEngine, s.offlineOnly, s.whisperModelId)));
-  final SpeechRecognizer r = cfg.$1 == SttEngine.whisper
-      ? WhisperSpeechRecognizer(
-          () => ref.read(modelServiceProvider.notifier).whisperFiles(cfg.$3),
-          ref.read(whisperWorkerProvider),
-        )
-      : NativeSpeechRecognizer(onDevice: cfg.$2);
+  final c = ref.watch(settingsProvider.select((s) =>
+      (s.sttEngine, s.offlineOnly, s.whisperModelId, s.cloudUrl, s.cloudToken)));
+  final SpeechRecognizer r = switch (c.$1) {
+    SttEngine.whisper => WhisperSpeechRecognizer(
+        () => ref.read(modelServiceProvider.notifier).whisperFiles(c.$3),
+        ref.read(whisperWorkerProvider),
+      ),
+    SttEngine.native => NativeSpeechRecognizer(onDevice: c.$2),
+    SttEngine.cloud => CloudSpeechRecognizer(url: c.$4, token: c.$5, blocked: c.$2),
+  };
   ref.onDispose(r.dispose);
   return r;
 });

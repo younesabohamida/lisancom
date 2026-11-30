@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-enum SttEngine { whisper, native }
+enum SttEngine { whisper, native, cloud }
 
 class AppSettings {
   const AppSettings({
@@ -14,6 +14,9 @@ class AppSettings {
     this.sttEngine = SttEngine.whisper,
     this.whisperModelId = 'whisper-base',
     this.offlineOnly = true,
+    this.cloudUrl = '',
+    this.cloudToken = '',
+    this.reviewBeforeTranslate = true,
   });
 
   final String? uiLocale; // null = follow device
@@ -25,6 +28,9 @@ class AppSettings {
   final String whisperModelId;
   /// Privacy by default: nothing leaves the device.
   final bool offlineOnly;
+  final String cloudUrl; // your Cloudflare Worker address
+  final String cloudToken; // shared access token (not a provider API key)
+  final bool reviewBeforeTranslate;
 
   AppSettings copyWith({
     Object? uiLocale = _keep,
@@ -35,6 +41,9 @@ class AppSettings {
     SttEngine? sttEngine,
     String? whisperModelId,
     bool? offlineOnly,
+    String? cloudUrl,
+    String? cloudToken,
+    bool? reviewBeforeTranslate,
   }) =>
       AppSettings(
         uiLocale: identical(uiLocale, _keep) ? this.uiLocale : uiLocale as String?,
@@ -45,6 +54,9 @@ class AppSettings {
         sttEngine: sttEngine ?? this.sttEngine,
         whisperModelId: whisperModelId ?? this.whisperModelId,
         offlineOnly: offlineOnly ?? this.offlineOnly,
+        cloudUrl: cloudUrl ?? this.cloudUrl,
+        cloudToken: cloudToken ?? this.cloudToken,
+        reviewBeforeTranslate: reviewBeforeTranslate ?? this.reviewBeforeTranslate,
       );
 }
 
@@ -71,6 +83,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
       sttEngine: SttEngine.values[p.getInt('sttEngine') ?? 0],
       whisperModelId: p.getString('whisperModelId') ?? 'whisper-base',
       offlineOnly: p.getBool('offlineOnly') ?? true,
+      cloudUrl: p.getString('cloudUrl') ?? '',
+      cloudToken: p.getString('cloudToken') ?? '',
+      reviewBeforeTranslate: p.getBool('reviewBeforeTranslate') ?? true,
     );
   }
 
@@ -88,6 +103,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
       ..setBool('autoSpeak', s.autoSpeak)
       ..setInt('sttEngine', s.sttEngine.index)
       ..setString('whisperModelId', s.whisperModelId)
-      ..setBool('offlineOnly', s.offlineOnly);
+      ..setBool('offlineOnly', s.offlineOnly)
+      ..setString('cloudUrl', s.cloudUrl)
+      ..setString('cloudToken', s.cloudToken)
+      ..setBool('reviewBeforeTranslate', s.reviewBeforeTranslate);
   }
 }

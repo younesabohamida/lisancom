@@ -9,7 +9,7 @@ import '../translation/critical_info_guard.dart';
 import '../translation/translation_provider.dart';
 import '../tts/tts_service.dart';
 
-enum ConvPhase { idle, listening, recognizing, translating, speaking }
+enum ConvPhase { idle, listening, recognizing, reviewing, translating, speaking }
 
 class ConvEntry {
   const ConvEntry(this.from, this.original, this.translated, this.guard);
@@ -109,6 +109,7 @@ class ConversationController extends Notifier<ConvState> {
       case ConvPhase.speaking:
         await _tts.stop();
       case ConvPhase.idle:
+      case ConvPhase.reviewing:
         break;
     }
     await _start(lang);
@@ -160,22 +161,51 @@ class ConversationController extends Notifier<ConvState> {
             phase: ConvPhase.idle, partial: '', clearMessages: true, errorKey: 'err_nothing_heard');
         return;
       }
-      state = state.copyWith(phase: ConvPhase.translating, partial: text);
-      final translated =
-          await ref.read(translationProvider).translate(text, from, from.other);
-      if (!ref.mounted) return;
-      final entry =
-          ConvEntry(from, text, translated, CriticalInfoGuard.check(text, translated));
-      final speak = _settings.autoSpeak;
-      state = state.copyWith(
-        phase: speak ? ConvPhase.speaking : ConvPhase.idle,
-        partial: '',
-        entries: [...state.entries, entry],
-      );
-      if (speak) await _speak(entry);
+      if (_settings.reviewBeforeTranslate) {
+        // Let the user fix recognition mistakes before translating.
+        state = state.copyWith(phase: ConvPhase.reviewing, partial: text);
+        return;
+      }
+      await _translateAndSpeak(text, from);
     } catch (e) {
       _fail(e);
     }
+  }
+
+  Future<void> confirmReview(String edited) async {
+    if (state.phase != ConvPhase.reviewing || state.active == null) return;
+    final text = edited.trim();
+    if (text.isEmpty) {
+      cancelReview();
+      return;
+    }
+    try {
+      await _translateAndSpeak(text, state.active!);
+    } catch (e) {
+      _fail(e);
+    }
+  }
+
+  void cancelReview() {
+    if (state.phase == ConvPhase.reviewing) {
+      state = state.copyWith(phase: ConvPhase.idle, partial: '');
+    }
+  }
+
+  Future<void> _translateAndSpeak(String text, AppLang from) async {
+    state = state.copyWith(phase: ConvPhase.translating, partial: text);
+    final translated =
+        await ref.read(translationProvider).translate(text, from, from.other);
+    if (!ref.mounted) return;
+    final entry =
+        ConvEntry(from, text, translated, CriticalInfoGuard.check(text, translated));
+    final speak = _settings.autoSpeak;
+    state = state.copyWith(
+      phase: speak ? ConvPhase.speaking : ConvPhase.idle,
+      partial: '',
+      entries: [...state.entries, entry],
+    );
+    if (speak) await _speak(entry);
   }
 
   Future<void> _speak(ConvEntry e) async {

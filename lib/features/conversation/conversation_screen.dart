@@ -58,6 +58,13 @@ class ConversationScreen extends ConsumerWidget {
               st.phase == ConvPhase.recognizing ||
               st.phase == ConvPhase.translating)
             _LiveStrip(st),
+          if (st.phase == ConvPhase.reviewing && st.active != null)
+            _ReviewPanel(
+                key: ValueKey(st.partial),
+                text: st.partial,
+                lang: st.active!,
+                onTranslate: ctrl.confirmReview,
+                onCancel: ctrl.cancelReview),
           if (st.errorKey != null)
             MessageBar(
                 textKey: st.errorKey!, detail: st.errorDetail, onClose: ctrl.dismissMessage)
@@ -199,4 +206,59 @@ class _EntryCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ReviewPanel extends StatefulWidget {
+  const _ReviewPanel({
+    super.key,
+    required this.text,
+    required this.lang,
+    required this.onTranslate,
+    required this.onCancel,
+  });
+  final String text;
+  final AppLang lang;
+  final void Function(String) onTranslate;
+  final VoidCallback onCancel;
+
+  @override
+  State<_ReviewPanel> createState() => _ReviewPanelState();
+}
+
+class _ReviewPanelState extends State<_ReviewPanel> {
+  late final TextEditingController _c = TextEditingController(text: widget.text);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        color: Theme.of(context).colorScheme.surfaceContainerHigh,
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(context.tr('review_title'), style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _c,
+            minLines: 1,
+            maxLines: 4,
+            textDirection: widget.lang.direction,
+            style: const TextStyle(fontSize: 20),
+            decoration: const InputDecoration(border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 8),
+          Row(children: [
+            TextButton(onPressed: widget.onCancel, child: Text(context.tr('cancel'))),
+            const Spacer(),
+            FilledButton.icon(
+                onPressed: () => widget.onTranslate(_c.text),
+                icon: const Icon(Icons.translate),
+                label: Text(context.tr('translate'))),
+          ]),
+        ]),
+      );
 }

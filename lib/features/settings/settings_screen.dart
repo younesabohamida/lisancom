@@ -84,15 +84,75 @@ class SettingsScreen extends ConsumerWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: SegmentedButton<SttEngine>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(value: SttEngine.whisper, label: Text(context.tr('stt_whisper'))),
-              ButtonSegment(value: SttEngine.native, label: Text(context.tr('stt_native'))),
+          child: DropdownButton<SttEngine>(
+            isExpanded: true,
+            value: s.sttEngine,
+            onChanged: (v) async {
+              if (v == null) return;
+              if (v == SttEngine.cloud && s.sttEngine != SttEngine.cloud) {
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text(ctx.tr('cloud_consent_title')),
+                    content: Text(ctx.tr('cloud_consent_body')),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: Text(ctx.tr('cancel'))),
+                      FilledButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: Text(ctx.tr('accept'))),
+                    ],
+                  ),
+                );
+                if (ok != true) return;
+                up(s.copyWith(sttEngine: v, offlineOnly: false));
+              } else {
+                up(s.copyWith(sttEngine: v));
+              }
+            },
+            items: [
+              DropdownMenuItem(
+                  value: SttEngine.whisper, child: Text(context.tr('stt_whisper'))),
+              DropdownMenuItem(
+                  value: SttEngine.native, child: Text(context.tr('stt_native'))),
+              DropdownMenuItem(
+                  value: SttEngine.cloud, child: Text(context.tr('stt_cloud'))),
             ],
-            selected: {s.sttEngine},
-            onSelectionChanged: (v) => up(s.copyWith(sttEngine: v.first)),
           ),
+        ),
+        if (s.sttEngine == SttEngine.cloud)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Column(children: [
+              TextFormField(
+                initialValue: s.cloudUrl,
+                keyboardType: TextInputType.url,
+                textDirection: TextDirection.ltr,
+                onChanged: (v) => up(s.copyWith(cloudUrl: v.trim())),
+                decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
+                    labelText: context.tr('settings_cloud_url'),
+                    hintText: 'https://lisancom-stt.xxxx.workers.dev'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                initialValue: s.cloudToken,
+                obscureText: true,
+                textDirection: TextDirection.ltr,
+                onChanged: (v) => up(s.copyWith(cloudToken: v.trim())),
+                decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
+                    labelText: context.tr('settings_cloud_token')),
+              ),
+            ]),
+          ),
+        SwitchListTile(
+          secondary: const Icon(Icons.edit_note),
+          title: Text(context.tr('settings_review')),
+          subtitle: Text(context.tr('settings_review_sub')),
+          value: s.reviewBeforeTranslate,
+          onChanged: (v) => up(s.copyWith(reviewBeforeTranslate: v)),
         ),
         if (s.sttEngine == SttEngine.whisper && catalog != null)
           ListTile(

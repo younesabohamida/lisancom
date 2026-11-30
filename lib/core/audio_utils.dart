@@ -33,3 +33,31 @@ Float32List concat(List<Float32List> chunks) {
   }
   return out;
 }
+
+/// Wraps little-endian PCM16 mono bytes into an in-memory WAV file.
+Uint8List pcm16ToWav(Uint8List pcm, {int sampleRate = 16000}) {
+  final h = ByteData(44);
+  void ascii(int o, String s) {
+    for (var i = 0; i < s.length; i++) {
+      h.setUint8(o + i, s.codeUnitAt(i));
+    }
+  }
+
+  ascii(0, 'RIFF');
+  h.setUint32(4, 36 + pcm.length, Endian.little);
+  ascii(8, 'WAVE');
+  ascii(12, 'fmt ');
+  h.setUint32(16, 16, Endian.little);
+  h.setUint16(20, 1, Endian.little); // PCM
+  h.setUint16(22, 1, Endian.little); // mono
+  h.setUint32(24, sampleRate, Endian.little);
+  h.setUint32(28, sampleRate * 2, Endian.little);
+  h.setUint16(32, 2, Endian.little);
+  h.setUint16(34, 16, Endian.little);
+  ascii(36, 'data');
+  h.setUint32(40, pcm.length, Endian.little);
+  final out = Uint8List(44 + pcm.length);
+  out.setAll(0, h.buffer.asUint8List());
+  out.setAll(44, pcm);
+  return out;
+}
