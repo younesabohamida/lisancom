@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1
+- Catalog: Whisper Large-v3 Turbo int8 (~990MB) as on-device option. Docs: AI_MODEL_COMPARISON, CLAUDE.md.
+
 ## 0.4.0
 - Cloud translation: Worker endpoint `POST /translate` (Workers AI LLM, default gemma-4-26b-a4b-it, override with variable TRANSLATE_MODEL); app setting "Cloud translation" with consent; automatic fallback to on-device ML Kit when the network/server fails.
 

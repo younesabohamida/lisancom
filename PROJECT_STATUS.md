@@ -1,4 +1,7 @@
-# PROJECT_STATUS — Lisancom V0.2 (2026-11-27)
+# PROJECT_STATUS — Lisancom V0.4 (2026-12-03)
+
+منذ V0.2: تعرف سحابي (Worker، Whisper turbo مجاني) + ترجمة سحابية (gemma) مع احتياطي محلي + مراجعة النص قبل الترجمة + خيار Whisper Turbo محلي في الكتالوج (Implemented، Unverified على جهاز). المرحلة 0 (بحث): docs/AI_MODEL_COMPARISON.md.
+
 
 الحالات: Not Started · In Progress · Implemented · Tested · Verified on Real Device · Blocked · Production Ready
 
